@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>호그와트 기숙사 배정 테스트 (업그레이드 10문항)</title>
+  <style>
+    :root{
+      --bg1:#0b0b12; --bg2:#111429;
+      --card:rgba(255,255,255,.06);
+      --border:rgba(255,255,255,.14);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.68);
+      --shadow:0 18px 60px rgba(0,0,0,.55);
+      --radius:18px;
+
+      /* 👄 "입" 위치 튜닝(사진에 따라 조금씩 조절 가능) */
+      --mouth-x: 49%;
+      --mouth-y: 63%;
+      --mouth-w: 28%;
+      --mouth-h: 10%;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR",Arial,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1000px 700px at 20% 10%, rgba(130,90,255,.18), transparent 60%),
+        radial-gradient(900px 600px at 80% 0%, rgba(255,215,120,.14), transparent 55%),
+        radial-gradient(900px 700px at 60% 90%, rgba(120,255,220,.10), transparent 60%),
+        linear-gradient(180deg,var(--bg1),var(--bg2));
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      padding:24px;
+    }
+
+    .wrap{width:min(980px,100%);display:grid;gap:16px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .title{display:flex;flex-direction:column;gap:6px}
+    h1{font-size:clamp(22px,3.2vw,34px);margin:0;letter-spacing:-.02em}
+    .sub{margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:10px 12px;border:1px solid var(--border);
+      background:rgba(255,255,255,.04);
+      border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.22);
+      user-select:none;font-size:14px;color:var(--muted);white-space:nowrap;
+    }
+
+    .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:16px}
+    @media (max-width:860px){.grid{grid-template-columns:1fr}}
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .card .inner{padding:18px}
+
+    /* Left */
+    .stage{display:grid;gap:12px}
+    .qtop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+    .qno{color:var(--muted);font-size:13px}
+    .question{font-size:clamp(18px,2.2vw,24px);line-height:1.35;margin:0;letter-spacing:-.02em}
+
+    .choices{display:grid;gap:10px;margin-top:6px}
+    button.choice{
+      text-align:left;width:100%;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.04);
+      padding:14px;border-radius:14px;color:var(--text);
+      cursor:pointer;
+      transition:transform 120ms ease, background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+      box-shadow:0 12px 26px rgba(0,0,0,.22);
+      font-size:16px;line-height:1.35;
+      display:flex;gap:12px;align-items:flex-start;
+    }
+    button.choice:hover{
+      transform:translateY(-1px);
+      border-color:rgba(255,215,120,.35);
+      box-shadow:0 16px 34px rgba(0,0,0,.28);
+      background:rgba(255,255,255,.055);
+    }
+    button.choice:active{transform:translateY(0) scale(.99)}
+    button.choice:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+    .sigil{
+      flex:0 0 auto;width:34px;height:34px;border-radius:12px;
+      display:grid;place-items:center;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(0,0,0,.18);
+      color:rgba(255,255,255,.88);
+      font-weight:900;
+      font-size:16px;
+      line-height:1;
+      user-select:none;
+    }
+    .optText{color:rgba(255,255,255,.90)}
+
+    .meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:var(--muted);font-size:13px}
+    .bar{height:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;overflow:hidden;flex:1}
+    .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg, rgba(255,215,120,.85), rgba(186,120,255,.70));border-radius:999px;transition:width 220ms ease}
+
+    .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+    .btn{
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.04);
+      color:var(--text);
+      padding:10px 12px;border-radius:12px;
+      cursor:pointer;user-select:none;
+      transition:transform 120ms ease, background 150ms ease, border-color 150ms ease;
+      font-size:14px;
+    }
+    .btn:hover{transform:translateY(-1px);border-color:rgba(255,215,120,.35);background:rgba(255,255,255,.055)}
+    .btn:active{transform:translateY(0) scale(.99)}
+
+    .kbd{
+      font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+      font-size:12px;border:1px solid rgba(255,255,255,.16);
+      padding:2px 6px;border-radius:7px;background:rgba(0,0,0,.22);color:rgba(255,255,255,.78);
+    }
+
+    /* Right: Hat */
+    .hatbox{
+      display:grid;
+      place-items:center;
+      padding:22px 18px 18px;
+      position:relative;
+      min-height:420px;
+    }
+    .stars{
+      position:absolute;inset:0;pointer-events:none;opacity:.7;
+      background-image:
+        radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.6), transparent 50%),
+        radial-gradient(1.5px 1.5px at 70% 25%, rgba(255,255,255,.55), transparent 55%),
+        radial-gradient(1px 1px at 55% 65%, rgba(255,255,255,.45), transparent 55%),
+        radial-gradient(1.8px 1.8px at 30% 70%, rgba(255,255,255,.5), transparent 55%),
+        radial-gradient(1.2px 1.2px at 85% 60%, rgba(255,255,255,.45), transparent 55%);
+      filter:blur(.1px);
+    }
+
+    .hat{
+      width:min(360px,88%);
+      aspect-ratio:1/1;
+      display:grid;
+      place-items:center;
+      position:relative;
+      filter:drop-shadow(0 26px 48px rgba(0,0,0,.55));
+      transform-origin:50% 80%;
+    }
+
+    /* 진짜 모자 이미지 */
+    .hat img{
+      width:100%;
+      max-width:320px;
+      height:auto;
+      transform-origin:50% 85%;
+      filter:drop-shadow(0 25px 45px rgba(0,0,0,.6));
+      user-select:none;
+      -webkit-user-drag:none;
+      border-radius:10px;
+    }
+
+    /* 선택 시 모자 흔들림 */
+    .hatbox.shake .hat img{
+      animation: wobble 0.6s ease-in-out;
+    }
+    @keyframes wobble{
+      0%{transform:rotate(0)}
+      20%{transform:rotate(-6deg)}
+      40%{transform:rotate(7deg)}
+      60%{transform:rotate(-4deg)}
+      80%{transform:rotate(3deg)}
+      100%{transform:rotate(0)}
+    }
+
+    /* 마법 번쩍 */
+    .spark{
+      position:absolute;
+      inset:-24px;
+      border-radius:999px;
+      background:radial-gradient(circle at center, rgba(255,215,120,.34), transparent 60%);
+      opacity:0;
+      pointer-events:none;
+      filter:blur(1px);
+    }
+    .hatbox.shine .spark{
+      opacity:1;
+      animation: glowPulse .6s ease;
+    }
+    @keyframes glowPulse{
+      0%{opacity:0}
+      50%{opacity:1}
+      100%{opacity:0}
+    }
+
+    /* 👄 말하는 입(그림자) 오버레이 */
+    .mouth{
+      position:absolute;
+      left:var(--mouth-x);
+      top:var(--mouth-y);
+      width:var(--mouth-w);
+      height:var(--mouth-h);
+      transform:translate(-50%,-50%);
+      border-radius:999px;
+      background:
+        radial-gradient(circle at 50% 35%,
+          rgba(0,0,0,.35) 0%,
+          rgba(0,0,0,.22) 45%,
+          rgba(0,0,0,0) 72%);
+      mix-blend-mode:multiply;
+      opacity:.0; /* 기본은 숨김 */
+      pointer-events:none;
+      filter:blur(.2px);
+    }
+    .hatbox.talk .mouth{
+      opacity:.85;
+      animation: talk 520ms ease-in-out infinite;
+    }
+    @keyframes talk{
+      0%{ transform:translate(-50%,-50%) scaleX(1.0) scaleY(.5); }
+      30%{ transform:translate(-50%,-50%) scaleX(1.05) scaleY(1.0); }
+      60%{ transform:translate(-50%,-50%) scaleX(.95) scaleY(.65); }
+      100%{ transform:translate(-50%,-50%) scaleX(1.0) scaleY(.5); }
+    }
+
+    .spell{
+      margin-top:10px;color:var(--muted);
+      font-size:14px;text-align:center;line-height:1.5;
+      min-height:44px;padding:0 8px;
+    }
+
+    .result{
+      width:min(460px,94%);text-align:center;
+      padding:16px;border-radius:16px;
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(0,0,0,.18);
+      box-shadow:0 18px 50px rgba(0,0,0,.35);
+      display:none;
+    }
+    .result.show{display:block;animation:pop 320ms ease}
+    @keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+    .houseName{font-size:30px;font-weight:950;letter-spacing:-.02em;margin:8px 0 6px}
+    .houseLine{color:var(--muted);margin:0}
+    .houseChip{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:8px 10px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.04);
+      margin-top:10px;font-size:14px;color:rgba(255,255,255,.84);
+    }
+
+    .breakdown{margin-top:12px;display:grid;gap:8px;text-align:left;font-size:13px;color:rgba(255,255,255,.78)}
+    .row{display:flex;align-items:center;gap:10px}
+    .row b{width:120px}
+    .miniBar{height:8px;flex:1;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);overflow:hidden}
+    .miniBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg, rgba(255,215,120,.75), rgba(130,90,255,.55));transition:width 300ms ease}
+    .tiny{margin-top:10px;font-size:12px;color:rgba(255,255,255,.55)}
+
+    /* Confetti */
+    .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;display:none}
+    .confetti.show{display:block}
+    .confetti i{position:absolute;top:-10px;width:10px;height:14px;opacity:.9;border-radius:2px;animation:fall 1200ms linear forwards}
+    @keyframes fall{to{transform:translateY(110vh) rotate(360deg);opacity:.9}}
+
+    /* Overlay drumroll */
+    .overlay{
+      position:fixed;inset:0;display:none;place-items:center;
+      background:rgba(0,0,0,.45);backdrop-filter:blur(6px);
+      z-index:10;
+    }
+    .overlay.show{display:grid}
+    .modal{
+      width:min(520px,92%);border-radius:18px;border:1px solid rgba(255,255,255,.16);
+      background:rgba(20,20,34,.65);box-shadow:0 30px 90px rgba(0,0,0,.6);
+      padding:18px;text-align:center;
+    }
+    .modal h2{margin:0;font-size:20px;letter-spacing:-.02em}
+    .modal p{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.5}
+    .dots{display:inline-block;min-width:46px;text-align:left}
+
+    /* 결과 발표 플래시 */
+    .flash{
+      position:fixed;inset:0;
+      background:rgba(255,235,190,0.9);
+      opacity:0;
+      pointer-events:none;
+      z-index:11;
+    }
+    .flash.fire{
+      animation: flash 520ms ease;
+    }
+    @keyframes flash{
+      0%{opacity:0}
+      18%{opacity:.9}
+      55%{opacity:.25}
+      100%{opacity:0}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>🎩 호그와트 기숙사 배정 테스트</h1>
+        
+      </div>
+      <div class="pill">진행: <b id="progressText">0 / 10</b></div>
+    </header>
+
+    <div class="grid">
+      <!-- Left -->
+      <section class="card">
+        <div class="inner stage">
+          <div class="qtop">
+            <div class="qno" id="qNo">상황 1</div>
+            <div class="qno">단축키: <span class="kbd">R</span> 재시작</div>
+          </div>
+
+          <p class="question" id="questionText"></p>
+          <div class="choices" id="choices"></div>
+
+          <div class="meta">
+            <div class="bar"><i id="barFill"></i></div>
+            <div id="metaText">첫 느낌으로 고르기 😏</div>
+          </div>
+
+          <div class="actions">
+            <button class="btn" id="resetBtn" type="button">처음부터 🔄</button>
+            <button class="btn" id="skipBtn" type="button" title="(수업용) 선생님이 넘기기">다음 ▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right -->
+      <section class="card">
+        <div class="hatbox" id="hatBox">
+          <div class="stars"></div>
+
+          <div class="hat" aria-label="마법의 모자">
+            <img src="sorting_hat.png" alt="마법의 분류 모자">
+            <div class="mouth" aria-hidden="true"></div>
+            <div class="spark" aria-hidden="true"></div>
+          </div>
+
+          <div class="spell" id="spellText">“음… 어디가 좋을까? 선택을 기다리는 중…”</div>
+
+          <div class="result" id="resultBox">
+            <div class="houseChip">✨ 배정 완료</div>
+            <div class="houseName" id="houseName">🦁 그리핀도르</div>
+            <p class="houseLine" id="houseLine">짜잔! 당신은 <b>그리핀도르</b> 기숙사에 배정되었습니다!</p>
+
+            <div class="breakdown" id="breakdown"></div>
+            <div class="tiny">Tip: 동점이면 모자가 “고민”한 뒤 랜덤으로 결정합니다 😈</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+  <div class="flash" id="flash"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2>🥁 마법의 모자가 고민 중<span class="dots" id="dots">...</span></h2>
+      <p id="overlayText">“흠… 아주 흥미롭군… 마지막 결정을 내리겠다…”</p>
+    </div>
+  </div>
+
+  <script>
+    // ===== Houses (revealed only in result) =====
+    const HOUSES = {
+      gryffindor: { name: "그리핀도르", emoji: "🦁" },
+      slytherin:  { name: "슬리데린",  emoji: "🐍" },
+      hufflepuff: { name: "후플푸프",  emoji: "🦡" },
+      ravenclaw:  { name: "래번클로",  emoji: "🦅" },
+    };
+
+    // 10 questions
+    const QUESTIONS = [
+      { title:"내 친구가 죽을 위기에 처했다! 이때 나의 반응은?",
+        options:[
+          {house:"gryffindor",text:"널 위해 죽을게"},
+          {house:"slytherin",text:"널 위해 죽일게"},
+          {house:"hufflepuff",text:"너와 함께 죽을게"},
+          {house:"ravenclaw",text:"우리 둘 다 살 수 있는 방법을 찾아볼게"},
+        ]},
+      { title:"사람은 열 명인데 의자는 일곱 개 뿐!",
+        options:[
+          {house:"gryffindor",text:"1등~7등만 앉게한다"},
+          {house:"slytherin",text:"셋을 없앤다"},
+          {house:"hufflepuff",text:"모두 공평하게 서 있는다"},
+          {house:"ravenclaw",text:"의자를 세 개 더 구해온다"},
+        ]},
+      { title:"문이 잠겨 있다",
+        options:[
+          {house:"gryffindor",text:"문을 부순다"},
+          {house:"slytherin",text:"자물쇠를 딴다"},
+          {house:"hufflepuff",text:"노크한다"},
+          {house:"ravenclaw",text:"열쇠를 찾는다"},
+        ]},
+      { title:"악당에 맞서 싸운다. 왜?",
+        options:[
+          {house:"gryffindor",text:"영광을 위해서"},
+          {house:"slytherin",text:"양심에 찔려서"},
+          {house:"hufflepuff",text:"그것이 옳기 때문에"},
+          {house:"ravenclaw",text:"나의 이익을 위해"},
+        ]},
+      { title:"시험지가 책상 위에 놓여 있다. 아직 시험 시작 전이다. 이때 나의 선택은?",
+        options:[
+          {house:"gryffindor",text:"“에라 모르겠다” 그냥 본다"},
+          {house:"slytherin",text:"들키지 않게 사진 찍어둔다"},
+          {house:"hufflepuff",text:"안 보고 친구한테도 말린다"},
+          {house:"ravenclaw",text:"시험 범위랑 비교해서 분석해본다"},
+        ]},
+      { title:"마법 주문 하나를 평생 딱 하나만 쓸 수 있다면?",
+        options:[
+          {house:"gryffindor",text:"공격 마법"},
+          {house:"slytherin",text:"상대를 조종하는 마법"},
+          {house:"hufflepuff",text:"모두를 지켜주는 보호 마법"},
+          {house:"ravenclaw",text:"모든 걸 알게 되는 마법"},
+        ]},
+      { title:"단체 미션에서 팀이 크게 실수했다. 이때 나의 반응은?",
+        options:[
+          {house:"gryffindor",text:"“괜찮아! 내가 책임질게”"},
+          {house:"slytherin",text:"실수한 사람을 조용히 분리한다"},
+          {house:"hufflepuff",text:"“우리 다 같이 다시 해보자”"},
+          {house:"ravenclaw",text:"왜 실패했는지 원인을 정리한다"},
+        ]},
+      { title:"아무도 가본 적 없는 장소를 발견했다!",
+        options:[
+          {house:"gryffindor",text:"바로 들어간다"},
+          {house:"slytherin",text:"나만 알고 이용할 방법을 생각한다"},
+          {house:"hufflepuff",text:"친구들이랑 같이 가자고 한다"},
+          {house:"ravenclaw",text:"지도부터 그린다"},
+        ]},
+      { title:"규칙을 어기면 큰 보상이 생긴다. 하지만 안 어기면 아무 일도 없다.",
+        options:[
+          {house:"gryffindor",text:"규칙은 깨라고 있는 것"},
+          {house:"slytherin",text:"안 들키면 괜찮다"},
+          {house:"hufflepuff",text:"규칙은 지켜야 한다"},
+          {house:"ravenclaw",text:"규칙의 목적부터 따져본다"},
+        ]},
+      { title:"시간이 멈췄다! 단 10분.",
+        options:[
+          {house:"gryffindor",text:"위험한 일 한 번 해본다"},
+          {house:"slytherin",text:"나에게 유리한 일을 한다"},
+          {house:"hufflepuff",text:"사람들 상태를 먼저 살핀다"},
+          {house:"ravenclaw",text:"왜 시간이 멈췄는지 조사한다"},
+        ]},
+    ];
+
+    // 룬(문양) 아이콘 풀
+    const SIGILS_POOL = ["✦","☾","❖","✧","✺","✷","✵","✶","✹","✪","✣","✤","✥","✸","✴","✽","✼","⟡","⟠","⟢","⟣","⟐","⟟","⟁"];
+
+    // ===== Utils =====
+    function shuffle(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+      return a;
+    }
+    function pct(n,total){ return total<=0 ? 0 : Math.round((n/total)*100); }
+
+    // ===== Audio (WebAudio: no files needed) =====
+    let audioCtx = null;
+    function getAudio(){
+      if(!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if(audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
+      return audioCtx;
+    }
+
+    function playDing(){
+      const ctx = getAudio();
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.08);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(2600, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.22);
+    }
+
+    // 드럼롤 느낌(짧은 노이즈 + 둥둥)
+    function playDrumroll(ms=1000){
+      const ctx = getAudio();
+      const now = ctx.currentTime;
+
+      // noise buffer
+      const bufferSize = Math.floor(ctx.sampleRate * (ms/1000));
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i=0;i<bufferSize;i++){
+        data[i] = (Math.random()*2-1) * 0.6;
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.setValueAtTime(220, now);
+      band.Q.setValueAtTime(0.9, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (ms/1000));
+
+      noise.connect(band);
+      band.connect(gain);
+      gain.connect(ctx.destination);
+
+      noise.start(now);
+      noise.stop(now + (ms/1000) + 0.02);
+
+      // 둥둥(저음 2번)
+      const kick = (t) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type="sine";
+        o.frequency.setValueAtTime(120, t);
+        o.frequency.exponentialRampToValueAtTime(55, t+0.10);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t+0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t+0.18);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t+0.20);
+      };
+      kick(now + (ms/1000) - 0.25);
+      kick(now + (ms/1000) - 0.05);
+    }
+
+    // ===== State =====
+    let idx=0, locked=false, shownResult=false;
+    let tallies={gryffindor:0,slytherin:0,hufflepuff:0,ravenclaw:0};
+
+    // ===== Elements =====
+    const elQNo=document.getElementById("qNo");
+    const elQText=document.getElementById("questionText");
+    const elChoices=document.getElementById("choices");
+    const elProgress=document.getElementById("progressText");
+    const elBarFill=document.getElementById("barFill");
+    const elMeta=document.getElementById("metaText");
+    const elHatBox=document.getElementById("hatBox");
+    const elSpell=document.getElementById("spellText");
+    const elResult=document.getElementById("resultBox");
+    const elHouseName=document.getElementById("houseName");
+    const elHouseLine=document.getElementById("houseLine");
+    const elBreakdown=document.getElementById("breakdown");
+    const elConfetti=document.getElementById("confetti");
+    const elOverlay=document.getElementById("overlay");
+    const elDots=document.getElementById("dots");
+    const elFlash=document.getElementById("flash");
+    const elOverlayText=document.getElementById("overlayText");
+
+    document.getElementById("resetBtn").addEventListener("click", resetAll);
+    document.getElementById("skipBtn").addEventListener("click", ()=>{ if(!locked) nextQuestion(); });
+    window.addEventListener("keydown",(e)=>{ if(e.key.toLowerCase()==="r") resetAll(); });
+
+    // 첫 클릭에서 오디오 권한 확보(크롬 정책 대응)
+    document.body.addEventListener("pointerdown", () => {
+      try { getAudio(); } catch {}
+    }, { once:true });
+
+    function setProgress(){
+      elProgress.textContent = `${Math.min(idx, QUESTIONS.length)} / ${QUESTIONS.length}`;
+      elBarFill.style.width = `${Math.round((Math.min(idx, QUESTIONS.length)/QUESTIONS.length)*100)}%`;
+    }
+
+    function hatNudge(){
+      elHatBox.classList.add("shake","shine");
+      setTimeout(()=>elHatBox.classList.remove("shake"), 650);
+      setTimeout(()=>elHatBox.classList.remove("shine"), 420);
+    }
+
+    function hatTalk(on){
+      if(on) elHatBox.classList.add("talk");
+      else elHatBox.classList.remove("talk");
+    }
+
+    function resetAll(){
+      idx=0; locked=false; shownResult=false;
+      tallies={gryffindor:0,slytherin:0,hufflepuff:0,ravenclaw:0};
+      elResult.classList.remove("show");
+      elConfetti.classList.remove("show");
+      elOverlay.classList.remove("show");
+      elFlash.classList.remove("fire");
+      elSpell.textContent="“음… 어디가 좋을까? 선택을 기다리는 중…”";
+      hatTalk(false);
+      renderQuestion();
+    }
+
+    function renderQuestion(){
+      setProgress();
+      if(idx >= QUESTIONS.length){ showResult(); return; }
+
+      const q = QUESTIONS[idx];
+      elQNo.textContent = `상황 ${idx+1}`;
+      elQText.textContent = q.title;
+      elMeta.textContent = "첫 느낌으로 고르기 😏 (선택하면 자동으로 다음!)";
+      elSpell.textContent = idx < QUESTIONS.length-1 ? "“흠… 계속 선택해 보렴…”" : "“마지막이다… 이제 거의 결정했어…”";
+
+      const choices = shuffle(q.options);
+      const sigils = shuffle(SIGILS_POOL).slice(0,4);
+
+      elChoices.innerHTML="";
+      choices.forEach((opt, i)=>{
+        const btn=document.createElement("button");
+        btn.type="button";
+        btn.className="choice";
+        btn.innerHTML = `
+          <div class="sigil">${sigils[i]}</div>
+          <div class="optText">${opt.text}</div>
+        `;
+        btn.addEventListener("click", ()=>choose(opt.house));
+        elChoices.appendChild(btn);
+      });
+
+      locked=false;
+      Array.from(elChoices.querySelectorAll("button")).forEach(b=>b.disabled=false);
+    }
+
+    function choose(houseKey){
+      if(locked) return;
+      locked=true;
+
+      // tally
+      tallies[houseKey]++;
+
+      // effects
+      playDing();
+      hatNudge();
+      hatTalk(true);
+
+      const lines=[
+        "“오호… 흥미롭군.”",
+        "“음… 그 선택, 마음에 드는걸?”",
+        "“좋아, 기록해두지.”",
+        "“흠… 너다운 선택이야.”",
+        "“계속… 계속…”"
+      ];
+      elSpell.textContent = lines[Math.floor(Math.random()*lines.length)];
+
+      Array.from(elChoices.querySelectorAll("button")).forEach(b=>b.disabled=true);
+
+      setTimeout(()=>hatTalk(false), 650);
+      setTimeout(()=>nextQuestion(), 520);
+    }
+
+    function nextQuestion(){ idx++; renderQuestion(); }
+
+    function winnerFromTallies(){
+      const entries = Object.entries(tallies);
+      const max = Math.max(...entries.map(([,v])=>v));
+      const top = entries.filter(([,v])=>v===max).map(([k])=>k);
+      return { max, top };
+    }
+
+    function runOverlay(ms=1200, text=null){
+      return new Promise((resolve)=>{
+        if(text) elOverlayText.textContent = text;
+        elOverlay.classList.add("show");
+        hatTalk(true);
+        playDrumroll(ms);
+
+        let t=0;
+        const interval=setInterval(()=>{
+          t++;
+          elDots.textContent=".".repeat((t%4)||3);
+        },180);
+
+        setTimeout(()=>{
+          clearInterval(interval);
+          elOverlay.classList.remove("show");
+          hatTalk(false);
+          resolve();
+        },ms);
+      });
+    }
+
+    function fireFlash(){
+      elFlash.classList.remove("fire");
+      // reflow trick
+      void elFlash.offsetWidth;
+      elFlash.classList.add("fire");
+    }
+
+    async function showResult(){
+      if(shownResult) return;
+      shownResult=true;
+
+      await runOverlay(1200, "“흠… 아주 흥미롭군… 이제 배정하겠다…”");
+
+      const { max, top } = winnerFromTallies();
+      let finalHouse = top[0];
+      let tieNote="";
+
+      if(top.length>1){
+        await runOverlay(900, "“동점이라니… 더더욱 재미있군… 최종 결정을 내리마…”");
+        finalHouse = top[Math.floor(Math.random()*top.length)];
+        tieNote = ` (동점 ${max}표 → 모자가 최종 결정!)`;
+      }
+
+      // flash + reveal
+      fireFlash();
+
+      const house = HOUSES[finalHouse];
+      elHouseName.textContent = `${house.emoji} ${house.name}`;
+      elHouseLine.innerHTML = `짜잔! 당신은 <b>${house.name}</b> 기숙사에 배정되었습니다!${tieNote}`;
+
+      // breakdown
+      const total = Object.values(tallies).reduce((a,b)=>a+b,0);
+      const order=["gryffindor","slytherin","hufflepuff","ravenclaw"];
+      elBreakdown.innerHTML="";
+      order.forEach((k)=>{
+        const h=HOUSES[k];
+        const count=tallies[k];
+        const row=document.createElement("div");
+        row.className="row";
+        row.innerHTML=`
+          <b>${h.emoji} ${h.name}</b>
+          <div class="miniBar"><i style="width:${pct(count,total)}%"></i></div>
+          <div style="width:72px;text-align:right">${count}표</div>
+        `;
+        elBreakdown.appendChild(row);
+      });
+
+      elResult.classList.add("show");
+      popConfetti();
+      setProgress();
+
+      // lock left UI
+      elChoices.innerHTML="";
+      elQNo.textContent="결과";
+      elQText.textContent="마법의 모자가 최종 결정을 내렸습니다!";
+      elMeta.textContent="다시 하려면 ‘처음부터 🔄’ 또는 R 키!";
+      elSpell.textContent="“기숙사는 달라도… 모두 호그와트 학생이지.”";
+    }
+
+    function popConfetti(){
+      elConfetti.innerHTML="";
+      elConfetti.classList.add("show");
+      const n=80;
+      const palettes=[
+        "rgba(255,215,120,.85)","rgba(186,120,255,.75)",
+        "rgba(120,255,220,.7)","rgba(255,255,255,.75)"
+      ];
+      for(let i=0;i<n;i++){
+        const c=document.createElement("i");
+        c.style.left=(Math.random()*100)+"vw";
+        c.style.animationDelay=(Math.random()*200)+"ms";
+        c.style.animationDuration=(900+Math.random()*700)+"ms";
+        c.style.width=(6+Math.random()*10)+"px";
+        c.style.height=(8+Math.random()*14)+"px";
+        c.style.opacity=(0.65+Math.random()*0.35);
+        c.style.background=palettes[Math.floor(Math.random()*palettes.length)];
+        c.style.transform=`rotate(${Math.random()*360}deg)`;
+        elConfetti.appendChild(c);
+      }
+      setTimeout(()=>elConfetti.classList.remove("show"),1700);
+    }
+
+    resetAll();
+  </script>
+</body>
+</html>
